@@ -94,7 +94,13 @@ def tile(lag, z, x, y):
     layer = "nexrad-n0q-900913" + ("-m%02dm" % lag if lag else "")
     url = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/%s/%d/%d/%d.png?_=%d" % (layer, z, x, y, int(time.time() // 300))
     b = get(url, binary=True)
-    return Image.open(io.BytesIO(b)).convert("RGBA") if b else None
+    if not b:
+        return None
+    try:
+        return Image.open(io.BytesIO(b)).convert("RGBA")
+    except Exception as e:  # noqa: BLE001 - a bad tile must never stop the run
+        print("BAD TILE", url, e)
+        return None
 
 
 def radar():
@@ -129,7 +135,14 @@ def radar():
 
 
 if __name__ == "__main__":
+    import traceback
     os.makedirs(DATA, exist_ok=True)
-    weather()
-    radar()
-    save("relay.json", {"t": int(time.time() * 1000)})
+    status = {"t": int(time.time() * 1000)}
+    for name, fn in (("weather", weather), ("radar", radar)):
+        try:
+            fn()
+            status[name] = "ok"
+        except Exception:  # noqa: BLE001 - publish whatever we have
+            traceback.print_exc()
+            status[name] = "failed: " + traceback.format_exc().strip().splitlines()[-1]
+    save("relay.json", status)
