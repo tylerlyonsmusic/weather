@@ -14,7 +14,7 @@
    PICTURE: big numerals, the outdoor-score ring, the 36-hour curve, the radar map with range rings
    COLOUR/TYPE: five themes (Sleek, Cyberpunk, Home, White, Nighttime) written into #themeCss by script
    LAYOUT: fixed 1024x768 stage scaled to fit; header (title, page dots, time) / screen / footer (place, updated, score)
-   v5. Written for iOS 9 Safari (iPad 2/3): ES5 only, no CSS variables, grid or flex gap. Colours live in the THEMES table. */
+   v6. Written for iOS 9 Safari (iPad 2/3): ES5 only, no CSS variables, grid or flex gap. Colours live in the THEMES table. */
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#111113}
 body{font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#f4f4f1;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 #stage{position:absolute;left:0;top:0;width:1024px;height:768px;overflow:hidden;-webkit-transform-origin:0 0;transform-origin:0 0}
@@ -155,7 +155,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 #ftr{position:absolute;left:24px;right:24px;top:700px;height:60px;border-top:1px solid;line-height:60px;white-space:nowrap}
 #fDot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px;vertical-align:2px}
 #fLoc{font-size:22px;font-weight:700}
-#fUpd{position:absolute;left:290px;top:0;width:190px;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#fUpd{position:absolute;left:290px;top:0;width:190px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;font-size:16px}
 #fR{position:absolute;right:0;top:12px;line-height:normal}
 #fPill{display:inline-block;margin-left:14px;padding:0 14px;line-height:34px;border-radius:17px;font-size:16px;font-weight:700;vertical-align:1px;cursor:pointer}
 </style>
@@ -351,23 +351,46 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   function icon(k, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' + (SYM[k] || SYM.cloud) + '</svg>'; }
 
   // ---------- network: direct to api.weather.gov, or through serve.py's /nws relay ----------
-  var BASES = location.protocol === 'http:' ? ['/nws', 'https://api.weather.gov'] : ['https://api.weather.gov'];
+  // Sources: on the Mac (serve.py) the /nws relay; on GitHub Pages, NWS directly, then the copy that the
+  // GitHub "weather relay" job saves next to this page every 10 minutes (data/*.json) for iPads too old to connect directly.
+  var BASES = location.protocol === 'http:' ? ['/nws', 'https://api.weather.gov'] : location.protocol === 'https:' ? ['https://api.weather.gov', 'relay'] : ['https://api.weather.gov'];
   var baseIdx = 0;
-  function apiUrl(u) { if (u.indexOf('https://api.weather.gov') === 0) u = u.slice(23); return BASES[baseIdx] + u; }
+  var LOG = [];
+  function logd(msg) { var d = new Date(); LOG.push(pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + '  ' + msg); if (LOG.length > 60) LOG.shift(); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  window.onerror = function (msg, src, line) { logd('SCRIPT ERROR: ' + msg + ' (line ' + line + ')'); };
+  function relayPath(u) {
+    var f = 'missing', m;
+    if (/^\/points\//.test(u)) f = 'points';
+    else if (/\/stations$/.test(u)) f = 'stations';
+    else if (/^\/zones\/county\//.test(u)) f = 'county';
+    else if (/\/forecast\/hourly$/.test(u)) f = 'hourly';
+    else if (/\/forecast$/.test(u)) f = 'forecast';
+    else if ((m = /^\/stations\/([A-Za-z0-9]+)\/observations\/latest$/.exec(u))) f = 'obs_' + m[1];
+    else if (/^\/alerts\/active/.test(u)) f = 'alerts';
+    return 'data/' + f + '.json?t=' + Math.floor(Date.now() / 60000);
+  }
+  function apiUrl(u) {
+    if (u.indexOf('https://api.weather.gov') === 0) u = u.slice(23);
+    return BASES[baseIdx] === 'relay' ? relayPath(u) : BASES[baseIdx] + u;
+  }
   function getJSON(path, cb, tries) {
     tries = tries || 0;
-    var x = new XMLHttpRequest(), done = false;
-    try { x.open('GET', apiUrl(path), true); x.timeout = 20000; } catch (e) { cb(e); return; }
+    var x = new XMLHttpRequest(), done = false, url = apiUrl(path), t0 = Date.now();
+    try { x.open('GET', url, true); x.timeout = 20000; } catch (e) { logd('open failed ' + url + ': ' + e.message); cb(e); return; }
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || done) return; done = true;
+      logd((x.status || 'NO CONNECTION') + '  ' + url.replace('https://api.weather.gov', 'nws:').replace(/\?t=\d+$/, '') + '  ' + (Date.now() - t0) + 'ms');
       if (x.status >= 200 && x.status < 300) {
         var d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
         if (d) { cb(null, d); return; }
       }
-      if ((x.status === 0 || x.status >= 500) && tries < BASES.length - 1) { baseIdx = (baseIdx + 1) % BASES.length; getJSON(path, cb, tries + 1); return; }
+      if ((x.status === 0 || x.status >= 500 || (x.status === 404 && BASES[baseIdx] === 'relay')) && tries < BASES.length - 1) {
+        baseIdx = (baseIdx + 1) % BASES.length; logd('switching source to ' + BASES[baseIdx]); getJSON(path, cb, tries + 1); return;
+      }
       cb(new Error('HTTP ' + x.status));
     };
-    try { x.send(); } catch (e) { done = true; cb(e); }
+    try { x.send(); } catch (e) { done = true; logd('send failed ' + url + ': ' + e.message); cb(e); }
   }
 
   // ---------- helpers ----------
@@ -626,7 +649,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   }
 
   // ---------- radar: built-in map + animated NEXRAD mosaic tiles (Iowa Environmental Mesonet) ----------
-  // Sources, tried in order: 0 = IEM tiles over https, 1 = IEM tiles over http, 2 = NWS RIDGE loop GIF, 3 = nothing worked.
+  // Sources, tried in order: 0 = frames from the GitHub relay job, 1 = IEM tiles over https, 2 = IEM tiles over http, 3 = NWS RIDGE loop GIF.
   var RW = 976, RH = 612, RZ = [8, 7], rzi = 0, LAGS = [30, 25, 20, 15, 10, 5, 0];
   var rSrc = 0, rLoadedAt = 0, rTimer = null, rIdx = LAGS.length - 1, rBase = 0, rGen = 0;
   var CITIES = [['Scranton', 41.408, -75.662], ['Wilkes-Barre', 41.246, -75.881], ['Allentown', 40.608, -75.490], ['Easton', 40.688, -75.221],
@@ -673,11 +696,44 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   function radarLoad() {
     rLoadedAt = Date.now(); rSrc = 0; rGen++; loadSource();
   }
+  function showMapLayers() { $('rGif').style.display = 'none'; $('rMap').style.display = 'block'; $('rOver').style.display = 'block'; $('rLeg').style.display = 'block'; }
+  // source 0: radar frames the GitHub relay job pre-stitched for this exact view (same website as this page, so old iPads can load them)
+  function loadRelay() {
+    var gen = rGen, v = rView();
+    if (location.protocol !== 'https:') { rSrc++; return loadSource(); }
+    var x = new XMLHttpRequest(), done = false;
+    x.open('GET', 'data/radar.json?t=' + Math.floor(Date.now() / 60000), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || done || gen !== rGen) return; done = true;
+      var j = null; try { j = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) {}
+      logd('radar relay index: ' + (x.status || 'NO CONNECTION'));
+      var vw = j && j.views && j.views['z' + v.z];
+      if (!vw || vw.vx !== v.vx || vw.vy !== v.vy || Date.now() - j.t > 90 * 60000) { logd('radar relay ' + (vw ? 'stale or different view' : 'missing')); rSrc++; return loadSource(); }
+      showMapLayers();
+      var box = $('rTiles'); box.innerHTML = '';
+      rBase = j.base; LAGS = j.lags;
+      var good = false, last = LAGS.length - 1;
+      LAGS.forEach(function (lag, fi) {
+        var fr = document.createElement('div'); fr.className = 'rf'; fr.id = 'rf' + fi; fr.style.display = fi === last ? 'block' : 'none';
+        var im = document.createElement('img'); im.style.left = '0px'; im.style.top = '0px'; im.style.width = RW + 'px'; im.style.height = RH + 'px';
+        if (fi === last) {
+          im.onload = function () { if (gen !== rGen || good) return; good = true; logd('radar relay frames OK'); radarOk('weather relay · ' + ago(j.t)); };
+          im.onerror = function () { if (gen !== rGen) return; logd('radar relay frame failed'); rSrc++; loadSource(); };
+        }
+        im.src = 'data/radar/z' + v.z + '_' + fi + '.png?t=' + j.t;
+        fr.appendChild(im); box.appendChild(fr);
+      });
+      $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>Loading…</span>';
+    };
+    try { x.send(); } catch (e) { rSrc++; loadSource(); }
+  }
   function loadSource() {
     var gen = rGen;
     $('rMsg').style.display = 'none';
-    if (rSrc >= 2) return loadGif();
-    $('rGif').style.display = 'none'; $('rMap').style.display = 'block'; $('rOver').style.display = 'block'; $('rLeg').style.display = 'block';
+    if (rSrc === 0) return loadRelay();
+    if (rSrc >= 3) return loadGif();
+    LAGS = [30, 25, 20, 15, 10, 5, 0];
+    showMapLayers();
     var v = rView(), x0 = Math.floor(v.vx / 256), x1 = Math.floor((v.vx + RW - 1) / 256), y0 = Math.floor(v.vy / 256), y1 = Math.floor((v.vy + RH - 1) / 256);
     var box = $('rTiles'); box.innerHTML = '';
     var total = 0, good = 0, bad = 0, n = Math.pow(2, v.z);
@@ -689,19 +745,19 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
         im.style.left = (x * 256 - v.vx) + 'px'; im.style.top = (y * 256 - v.vy) + 'px';
         if (fi === LAGS.length - 1) {
           total++;
-          im.onload = function () { if (gen !== rGen) return; good++; if (good === 1) radarOk(); };
-          im.onerror = function () { if (gen !== rGen) return; bad++; if (bad === total && good === 0) { rSrc++; loadSource(); } };
+          im.onload = function () { if (gen !== rGen) return; good++; if (good === 1) { logd('radar tiles OK (' + (rSrc === 2 ? 'http' : 'https') + ')'); radarOk('Iowa Environmental Mesonet' + (rSrc === 2 ? ' (http)' : '')); } };
+          im.onerror = function () { if (gen !== rGen) return; bad++; if (bad === total && good === 0) { logd('radar tiles failed (' + (rSrc === 2 ? 'http' : 'https') + ')'); rSrc++; loadSource(); } };
         }
-        im.src = tileUrl(lag, v.z, ((x % n) + n) % n, y, rSrc);
+        im.src = tileUrl(lag, v.z, ((x % n) + n) % n, y, rSrc === 2 ? 1 : 0);
         fr.appendChild(im);
       }
       box.appendChild(fr);
     });
     $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>Loading…</span>';
   }
-  function radarOk() {
+  function radarOk(srcName) {
     var v = rView();
-    $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>Iowa Environmental Mesonet' + (rSrc === 1 ? ' (http)' : '') + '</span>';
+    $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>' + esc(srcName) + '</span>';
     $('rZoom').textContent = (v.z === 8 ? 'Close view' : 'Wide view') + ' · tap map to zoom';
     animStart();
   }
@@ -715,7 +771,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     im.onerror = function () {
       if (gen !== rGen) return; g.style.display = 'none'; $('rMap').style.display = 'block'; $('rOver').style.display = 'block';
       $('rMsg').innerHTML = demo ? 'The radar loads on your iPad. It can’t load in this preview.' :
-        'Radar images couldn’t load from any of the three sources.<br>It will try again in 5 minutes. If this keeps happening, tell Claude: “radar failed all 3 sources.”';
+        'Radar images couldn’t load from any source.<br>It will try again in 5 minutes. Tap the “Updated” text in the footer for the diagnostics log.';
       $('rMsg').style.display = 'block'; $('rCap').innerHTML = 'Radar'; $('rTime').innerHTML = '';
     };
     im.src = 'https://radar.weather.gov/ridge/standard/' + st + '_loop.gif?t=' + Math.floor(Date.now() / 60000);
@@ -742,13 +798,13 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   function radarEnter() {
     var key = themeKey + rzi;
     if (rDrawn !== key) { drawBase(); drawOver(); rDrawn = key; }
-    if (Date.now() - rLoadedAt > 5 * 60000 || !$('rTiles').firstChild && rSrc < 2) radarLoad();
-    else if (rSrc < 2) animStart();
+    if (Date.now() - rLoadedAt > 5 * 60000 || !$('rTiles').firstChild && rSrc < 3) radarLoad();
+    else if (rSrc < 3) animStart();
   }
   function radarLeave() { animStop(); }
   function radarRedraw() { rDrawn = ''; if (SCR[cur][0] === 's-radar') { drawBase(); drawOver(); rDrawn = themeKey + rzi; } }
   $('rBox').onclick = function () {
-    if (!tapOk() || rSrc >= 2) return;
+    if (!tapOk() || rSrc >= 3) return;
     rzi = 1 - rzi; drawBase(); drawOver(); rDrawn = themeKey + rzi; radarLoad();
   };
 
@@ -795,7 +851,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   function renderStatus() {
     var age = Date.now() - lastOk, txt, col, bars;
     if (demo) { col = P.al[2]; bars = 2; txt = 'Sample data (preview)'; }
-    else if (lastOk && age < 20 * 60000) { col = P.ok; bars = 4; txt = 'Updated ' + ago(lastOk); }
+    else if (lastOk && age < 20 * 60000) { col = P.ok; bars = 4; txt = 'Updated ' + ago(lastOk) + (BASES[baseIdx] === 'relay' ? ' · relay' : ''); }
     else if (lastOk && age < 3 * 3600000) { col = P.al[2]; bars = 2; txt = 'Reconnecting · ' + ago(lastOk); }
     else if (lastOk) { col = P.al[0]; bars = 1; txt = 'Offline since ' + whenStr(lastOk); }
     else { col = failCount ? P.al[0] : P.faint; bars = failCount ? 1 : 0; txt = failCount ? 'Offline · clock OK' : 'Connecting to NWS'; }
@@ -816,6 +872,11 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     }
   }
   $('fPill').onclick = function () { show(alertList().length ? 4 : 1, 1); };
+  // tap the status text in the footer to see what loaded and what failed
+  $('fUpd').onclick = function () {
+    openModal('Diagnostics', '<p>Weather source now: ' + esc(BASES[baseIdx] === 'relay' ? 'GitHub relay copy (data/*.json)' : BASES[baseIdx]) + '\nRadar source: ' + ['GitHub relay frames', 'Mesonet https', 'Mesonet http', 'NWS loop GIF'][Math.min(rSrc, 3)] +
+      '\nPage version: v' + WXS_VERSION + '\nAddress: ' + esc(location.href) + '</p><h3>Log (newest last)</h3><p style="font:13px Menlo,monospace">' + esc(LOG.join('\n') || 'nothing yet') + '</p>');
+  };
 
   function renderWeather() {
     var c = current();
@@ -1026,7 +1087,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   if (Q.demo !== '1') { tick(); setInterval(tick, 30000); }
 
   // ---------- self-update: when a newer version is pushed to GitHub, reload into it ----------
-  var WXS_VERSION = 5;
+  var WXS_VERSION = 6;
   function checkUpdate() {
     if (demo || inFrame || !/^https?:$/.test(location.protocol)) return;
     var x = new XMLHttpRequest();
