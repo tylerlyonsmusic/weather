@@ -175,8 +175,14 @@ def radar():
             name = "z%d_%d.png" % (z, i)
             img.save(os.path.join(DATA, "radar", name), optimize=True)
             frames.append({"k": "o", "v": base - lag * 60000, "f": name})
+        hstamp = stamp
         for i, (valid, fmin) in enumerate(fc):
-            img, good = stitch("hrrr::REFP-F%04d-%s" % (fmin, stamp), z, vx, vy, scale=2, stable=True)
+            img, good = stitch("hrrr::REFP-F%04d-%s" % (fmin, hstamp), z, vx, vy, scale=2)
+            if not good and hstamp != "0":
+                # explicit run name not served (yet): "0" = the latest run the IEM has, which is this same run
+                print("HRRR: explicit run %s not served, trying latest-run name" % hstamp)
+                hstamp = "0"
+                img, good = stitch("hrrr::REFP-F%04d-0" % fmin, z, vx, vy, scale=2)
             if not good:
                 continue
             name = "z%d_f%d.png" % (z, i)
