@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>iPad Weather Station</title>
-<meta name="claude:search" content="An always-on desk weather station for an old iPad. Swipe left and right between a big clock, current conditions with an outdoor score, a 36-hour temperature graph, a 7-day forecast, National Weather Service watches and warnings, and an animated radar map with range rings. A Theme button switches between Sleek, Cyberpunk, Home, White and Nighttime looks, like a smart display or desk weather monitor.">
+<meta name="claude:search" content="An always-on desk weather station for an old iPad. Swipe left and right between a big clock, current conditions with an outdoor score, a 36-hour temperature graph, a 7-day forecast, National Weather Service watches and warnings, and a radar map that crawls from the past hour into an 18-hour precipitation forecast with rain, snow and ice colors. A Settings panel switches between eight looks, from Sleek and Cyberpunk to an amber terminal and a studio console, like a smart display or desk weather monitor.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -14,7 +14,7 @@
    PICTURE: big numerals, the outdoor-score ring, the 36-hour curve, the radar map with range rings
    COLOUR/TYPE: five themes (Sleek, Cyberpunk, Home, White, Nighttime) written into #themeCss by script
    LAYOUT: fixed 1024x768 stage scaled to fit; header (title, page dots, time) / screen / footer (place, updated, score)
-   v6. Written for iOS 9 Safari (iPad 2/3): ES5 only, no CSS variables, grid or flex gap. Colours live in the THEMES table. */
+   v7. Written for iOS 9 Safari (iPad 2/3): ES5 only, no CSS variables, grid or flex gap. Colours live in the THEMES table. */
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#111113}
 body{font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#f4f4f1;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 #stage{position:absolute;left:0;top:0;width:1024px;height:768px;overflow:hidden;-webkit-transform-origin:0 0;transform-origin:0 0}
@@ -56,9 +56,9 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 
 <style>
 #cDial{position:absolute;left:24px;top:40px;width:330px;height:330px}
-.face{stroke-width:1.5}.tk{stroke-width:1.2}.tk.big{stroke-width:2.6}
-.num{font-size:16px;font-weight:500;text-anchor:middle}
-.hand{stroke-linecap:round}.hh{stroke-width:6}.mh{stroke-width:4}.sh{stroke-width:1.8;stroke-linecap:round}
+.face{stroke-width:1.5}.tk{stroke-width:3;stroke-linecap:round}.tk.big{stroke-width:5}
+.num{font-size:24px;font-weight:600;text-anchor:middle}
+.hand{stroke-linecap:round}.hh{stroke-width:9}.mh{stroke-width:5.5}.sh{stroke-width:2;stroke-linecap:round}
 #cDig{position:absolute;left:400px;top:34px;white-space:nowrap}
 #cHM{font-size:156px;letter-spacing:-5px;line-height:1}
 #cSide{display:inline-block;vertical-align:top;margin:20px 0 0 12px;line-height:1.15}
@@ -139,8 +139,10 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 #rGif{display:none;text-align:center}#rGif img{height:598px;margin-top:6px}
 #rCap{position:absolute;left:14px;top:12px;padding:7px 12px;border-radius:10px;font-size:15px;font-weight:600;line-height:1.35}
 #rCap span{font-weight:400;font-size:13px}
-#rTime{position:absolute;right:14px;top:12px;padding:7px 12px;border-radius:10px;font-size:20px;font-weight:700;text-align:right;white-space:nowrap}
-#rTime i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:3px}
+#rTime{position:absolute;right:14px;top:12px;padding:8px 12px;border-radius:10px;font-size:21px;font-weight:700;text-align:right;white-space:nowrap;cursor:pointer}
+#rTime small{display:block;font-size:13px;font-weight:600;margin:2px 0 6px}
+#rTime i{display:inline-block;width:11px;height:7px;margin-left:2px;border-radius:2px;vertical-align:middle}#rTime i.gap{width:6px;background:none!important}
+#rLeg img{height:30px;max-width:420px;vertical-align:middle;margin-left:8px}
 #rLeg{position:absolute;left:14px;bottom:12px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;white-space:nowrap}
 #rLeg b{display:inline-block;width:150px;height:9px;margin:0 8px;vertical-align:0;border-radius:2px;background:linear-gradient(90deg,#04e9e7,#019ff4,#0300f4,#02fd02,#01c501,#008e00,#fdf802,#e5bc00,#fd9500,#fd0000,#bc0000,#f800fd)}
 #rZoom{position:absolute;right:14px;bottom:12px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600}
@@ -155,14 +157,14 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 #ftr{position:absolute;left:24px;right:24px;top:700px;height:60px;border-top:1px solid;line-height:60px;white-space:nowrap}
 #fDot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px;vertical-align:2px}
 #fLoc{font-size:22px;font-weight:700}
-#fUpd{position:absolute;left:290px;top:0;width:190px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#fUpd{position:absolute;left:290px;top:0;width:380px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;font-size:16px}
 #fR{position:absolute;right:0;top:12px;line-height:normal}
-#fPill{display:inline-block;margin-left:14px;padding:0 14px;line-height:34px;border-radius:17px;font-size:16px;font-weight:700;vertical-align:1px;cursor:pointer}
+#fPill{display:inline-block;margin-right:6px;padding:0 14px;line-height:34px;border-radius:17px;font-size:16px;font-weight:700;vertical-align:1px;cursor:pointer}
 </style>
 <div id="ftr">
   <i id="fDot"></i><span id="fLoc">Finding location</span>
   <span id="fUpd" class="sub">Connecting</span>
-  <div id="fR"><a id="bU" class="btn">&deg;F</a><a id="bT" class="btn">Theme</a><a id="bP" class="btn">Auto-play off</a><span id="fPill"></span></div>
+  <div id="fR"><span id="fPill"></span><a id="bS" class="btn">Settings</a></div>
 </div>
 
 <style>
@@ -172,30 +174,32 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 #popE{position:absolute;left:0;right:0;bottom:56px;font-size:18px}#popD{position:absolute;left:0;right:0;bottom:20px;font-size:17px}
 #modal{display:none;position:absolute;left:56px;right:56px;top:50px;bottom:50px;border:1px solid;z-index:5;overflow:hidden}
 .mhd{position:absolute;left:0;right:0;top:0;height:60px;line-height:60px;padding:0 22px;border-bottom:1px solid;font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden}
-#mX{position:absolute;right:14px;top:10px;line-height:normal}
+#mX,#pkX{position:absolute;right:14px;top:10px;line-height:normal}
 #mBody{position:absolute;top:61px;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:12px 26px 30px;font-size:19px;line-height:1.5}
 #mBody h3{margin:18px 0 2px;font-size:21px}#mBody p{margin:0 0 6px;white-space:pre-wrap}
-#picker{display:none;position:absolute;left:40px;right:40px;top:96px;height:520px;border:1px solid;z-index:7;overflow:hidden}
-#pkCards{position:absolute;left:24px;right:24px;top:82px;white-space:nowrap}
-.pk{display:inline-block;width:170px;margin-right:10px;vertical-align:top;cursor:pointer;text-align:left;white-space:normal}
-.pk:last-child{margin-right:0}
-.pkS{position:relative;height:170px;border-radius:12px;overflow:hidden;border:3px solid transparent}
+#picker{display:none;position:absolute;left:36px;right:36px;top:76px;height:620px;border:1px solid;z-index:7;overflow:hidden}
+#pkRow{position:absolute;left:24px;right:24px;top:78px;white-space:nowrap}
+.tg{display:inline-block;margin-right:10px;padding:12px 16px;border-radius:12px;border:1px solid;cursor:pointer;font-size:16px;font-weight:600}
+.tg b{margin-left:10px}
+#pkLab{position:absolute;left:24px;top:146px;font-size:13px;font-weight:700;letter-spacing:.5px}
+#pkCards{position:absolute;left:24px;right:24px;top:172px}
+.pk{float:left;width:216px;margin:0 12px 14px 0;cursor:pointer;text-align:left}
+.pk:nth-child(4n){margin-right:0}
+.pkS{position:relative;height:116px;border-radius:12px;overflow:hidden;border:3px solid transparent}
 .pk.on .pkS{border-color:currentColor}
-.pkB{position:absolute;left:12px;top:16px;width:5px;height:22px;border-radius:2px}
-.pkT{position:absolute;left:24px;top:12px;font-size:17px;font-weight:700}
-.pkP{position:absolute;left:12px;right:12px;bottom:12px;height:84px;border-radius:8px;border:1px solid}
-.pkN{position:absolute;left:12px;top:10px;font-size:46px;line-height:1}
-.pkL{position:absolute;right:10px;bottom:10px;font-size:13px;font-weight:700}
-.pkName{font-size:19px;font-weight:700;margin-top:10px}.pkDesc{font-size:14px;margin-top:2px;line-height:1.35}
-#pkAuto{position:absolute;left:24px;right:24px;bottom:24px;height:64px;line-height:64px;padding:0 20px;border-radius:14px;border:1px solid;cursor:pointer;font-size:18px}
-#pkAuto b{position:absolute;right:20px;top:0}
+.pkB{position:absolute;left:12px;top:14px;width:5px;height:20px;border-radius:2px}
+.pkT{position:absolute;left:24px;top:10px;font-size:16px;font-weight:700}
+.pkP{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:8px;border:1px solid}
+.pkN{position:absolute;left:10px;top:8px;font-size:36px;line-height:1}
+.pkL{position:absolute;right:10px;bottom:8px;font-size:12px;font-weight:700}
+.pkName{font-size:17px;font-weight:700;margin-top:6px}.pkDesc{font-size:13px;margin-top:2px;line-height:1.3;height:34px;overflow:hidden}
 #fx{display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:8;-webkit-transform:translateZ(0);transform:translateZ(0);
   background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0,rgba(0,0,0,.22) 1px,rgba(0,0,0,0) 1px,rgba(0,0,0,0) 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
 </style>
 <div id="pop"><div id="popH"></div><div id="popS" class="sub"></div><div id="popX"></div><div id="popE" class="sub"></div><div id="popD" class="lab">Tap to dismiss</div></div>
 <div id="modal"><div class="mhd"><span id="mTtl"></span><a id="mX" class="btn">Close</a></div><div id="mBody"></div></div>
 <div id="fx"></div>
-<div id="picker"><div class="mhd"><span>Display theme</span><a id="pkX" class="btn">Done</a></div><div id="pkCards"></div><div id="pkAuto"></div></div>
+<div id="picker"><div class="mhd"><span>Settings</span><a id="pkX" class="btn">Done</a></div><div id="pkRow"><a id="tgU" class="tg"></a><a id="tgA" class="tg"></a><a id="tgN" class="tg"></a></div><div id="pkLab" class="lab">Look</div><div id="pkCards"></div></div>
 </div>
 
 <script>
@@ -235,11 +239,11 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
       pnl: '#1c1c1f', pnlImg: 'linear-gradient(#222226,#1b1b1e)', line: '#2c2c31', line2: '#26262b', ink: '#f4f4f1', sub: '#d6d6d1', lab: '#a9a9a4', acc: '#f5c66b', acc2: '#c9d1d8', aq: '#8fdcea',
       faint: '#3f3f45', btn: '#1c1c1f', onAcc: '#1a1408', face: '#18181b', radarBg: '#0b0b0c', radarOp: 0.85,
       land: '#1d1d21', water: '#0f0f12', county: '#2a2a30', stateC: '#5a5a62', coastC: '#6b6b73', ring: '#f5c66b', chip: 'rgba(17,17,19,.82)',
-      font: SYS, tfont: SYS, nfont: SYS, nw: 200, glow: 'none', upper: false, r: 14,
+      font: SYS, tfont: SYS, nfont: SYS, nw: 300, glow: 'none', upper: false, r: 14,
       cloud: ['#f6f6f4', '#b3b3b0'], sun: ['#ffe27a', '#ffaa1c', '#ffc940'], moon: ['#f6f2e4', '#c2bba6'], snow: '#ffffff', wind: '#e4e4e0', bolt: '#ffd23f',
       al: ['#ff5a5f', '#ffa94d', '#ffd43b', '#e4e4e0'], sc: ['#7ad69c', '#c3dd6e', '#f5c66b', '#ff9a5a', '#ff5a5f'], ok: '#7ad69c',
       css: '.pnl{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}#bar{background:linear-gradient(#ffe1a0,#d99a2b)}.wr.today{background:linear-gradient(90deg,rgba(245,198,107,.12),rgba(245,198,107,0) 55%),#1f1f22}' },
-    cyber: { name: 'Cyberpunk', desc: 'Rust, smog and neon. Sodium orange, blue and pink. End of the world.',
+    cyber: { name: 'Cyberpunk', desc: 'Rust, smog and neon. End of the world.',
       bg: '#0a0705', bgImg: GRAIN + ',radial-gradient(ellipse at 50% 118%,rgba(255,106,0,.34) 0%,rgba(255,106,0,0) 58%),radial-gradient(ellipse at 92% -12%,rgba(62,200,255,.16) 0%,rgba(62,200,255,0) 46%)',
       pnl: '#140d08', pnlImg: GRAIN + ',linear-gradient(#1c130b,#110b07)', line: '#4a2c14', line2: '#3a2414', ink: '#f2e4cc', sub: '#e2cfb1', lab: '#b8946a', acc: '#ff7a1a', acc2: '#3ec8ff', aq: '#3ec8ff',
       faint: '#3a2819', btn: '#1a110b', onAcc: '#140902', face: '#0f0a06', radarBg: '#050302', radarOp: 0.9,
@@ -290,11 +294,41 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
       bg: '#000000', pnl: '#050404', line: '#1b1817', line2: '#151312', ink: '#bdb5ac', sub: '#9c948b', lab: '#716a63', acc: '#c2463a', acc2: '#8c857d', aq: '#6d8e97',
       faint: '#2a2624', btn: '#0b0a09', onAcc: '#000000', face: '#050404', radarBg: '#000000', radarOp: 0.5,
       land: '#0b0a09', water: '#000000', county: '#171413', stateC: '#3a3532', coastC: '#3a3532', ring: '#7a2c24', chip: 'rgba(0,0,0,.85)',
-      font: SYS, tfont: SYS, nfont: SYS, nw: 200, glow: 'none', upper: false, r: 14,
+      font: SYS, tfont: SYS, nfont: SYS, nw: 300, glow: 'none', upper: false, r: 14,
       cloud: ['#8c8680', '#4f4b47'], sun: ['#b8902f', '#8a5f17', '#a47a26'], moon: ['#a8a294', '#6f6a5e'], snow: '#9c948b', wind: '#8c857d', bolt: '#a8892a',
-      al: ['#b8392f', '#b0692a', '#a8902a', '#8c857d'], sc: ['#5f9a6f', '#8b9a4f', '#a8902a', '#b0692a', '#b8392f'], ok: '#5f9a6f', css: '' }
+      al: ['#b8392f', '#b0692a', '#a8902a', '#8c857d'], sc: ['#5f9a6f', '#8b9a4f', '#a8902a', '#b0692a', '#b8392f'], ok: '#5f9a6f', css: '' },
+    poconos: { name: 'Poconos', desc: 'Evergreen cabin, cream and lantern amber.',
+      bg: '#0f1a14', bgImg: 'radial-gradient(ellipse at 82% -12%,rgba(232,200,140,.16) 0%,rgba(232,200,140,0) 50%),linear-gradient(#13211a,#0c1510)',
+      pnl: '#16251d', pnlImg: 'linear-gradient(#1a2b22,#14221b)', line: '#284235', line2: '#223a2e', ink: '#f3ead8', sub: '#dcd2bd', lab: '#a3b8a6', acc: '#e0a458', acc2: '#b9d4c4', aq: '#a8d8e0',
+      faint: '#2d4a3b', btn: '#16251d', onAcc: '#1f1406', face: '#13211a', radarBg: '#0b140f', radarOp: 0.85,
+      land: '#15241c', water: '#0a120e', county: '#223a2e', stateC: '#6f8f7d', coastC: '#b9d4c4', ring: '#e0a458', chip: 'rgba(15,26,20,.86)',
+      font: AVN, tfont: 'Baskerville,Georgia,serif', nfont: AVN, nw: 300, glow: 'none', upper: false, r: 18,
+      cloud: ['#f6f1e6', '#b9b2a2'], sun: ['#ffe27a', '#ffaa1c', '#ffc940'], moon: ['#f6f2e4', '#c2bba6'], snow: '#ffffff', wind: '#dcd2bd', bolt: '#ffd23f',
+      al: ['#ff6b5e', '#ffa94d', '#ffd43b', '#dcd2bd'], sc: ['#8fd19e', '#cfd86a', '#e0a458', '#ff8a5c', '#ff6b5e'], ok: '#8fd19e',
+      css: '.pnl{box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05)}#cDay,#cDate{font-family:Baskerville,Georgia,serif}' +
+        '.wr.today{background:linear-gradient(90deg,rgba(224,164,88,.15),rgba(224,164,88,0) 60%),#1a2b22}#bar{background:linear-gradient(#f2c27e,#c9822f)}' },
+    console: { name: 'Console', desc: 'Studio desk: brushed metal, cream VU dial, LED orange.',
+      bg: '#1b1c1e', bgImg: 'repeating-linear-gradient(90deg,rgba(255,255,255,.014) 0,rgba(255,255,255,.014) 1px,rgba(0,0,0,0) 1px,rgba(0,0,0,0) 3px),linear-gradient(#25262a,#17181a)',
+      pnl: '#121314', pnlImg: 'linear-gradient(#161719,#0f1011)', line: '#2f3134', line2: '#2a2c2f', ink: '#efe9dc', sub: '#d3ccbc', lab: '#948e82', acc: '#ff6a3d', acc2: '#e8d9a8', aq: '#7fd1c7',
+      faint: '#36383c', btn: '#202124', onAcc: '#1a0c06', face: '#e9e1cc', radarBg: '#0f1011', radarOp: 0.85,
+      land: '#18191b', water: '#0d0e0f', county: '#26282b', stateC: '#948e82', coastC: '#d3ccbc', ring: '#ff6a3d', chip: 'rgba(18,19,20,.9)',
+      font: AVN, tfont: 'Futura,"Avenir Next Condensed",' + AVN, nfont: '"DIN Condensed","Avenir Next Condensed",' + AVN, nw: 600, glow: 'none', upper: true, r: 6,
+      cloud: ['#efe9dc', '#948e82'], sun: ['#ffe27a', '#ffaa1c', '#ffc940'], moon: ['#f6f2e4', '#c2bba6'], snow: '#efe9dc', wind: '#d3ccbc', bolt: '#ffd23f',
+      al: ['#ff4d3d', '#ff9a3d', '#ffd23f', '#d3ccbc'], sc: ['#7ddc8a', '#c8dc6a', '#ffd23f', '#ff9a3d', '#ff4d3d'], ok: '#7ddc8a',
+      css: '.face{stroke:#2f3134;stroke-width:4}.tk,.tk.big{stroke:#2a2a2a}.num{fill:#1b1c1e}.hand{stroke:#1b1c1e}' +
+        '.pnl{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 rgba(0,0,0,.45)}.btn,.tg{border-radius:4px;text-transform:uppercase;letter-spacing:1px;font-size:13px}' +
+        '#bar,.dt.on i{background:#ff6a3d;box-shadow:0 0 10px #ff6a3d}#fPill{border-radius:4px}' },
+    phosphor: { name: 'Phosphor', desc: 'Amber terminal on a glass CRT, scanlines and glow.',
+      bg: '#0a0602', bgImg: 'radial-gradient(ellipse at 50% 42%,rgba(255,150,30,.10) 0%,rgba(255,150,30,0) 70%)',
+      pnl: '#100a04', line: '#3a2408', line2: '#2a1a06', ink: '#ffb547', sub: '#eea13c', lab: '#b07425', acc: '#ffd27f', acc2: '#d0923f', aq: '#ffe2ae',
+      faint: '#3a2408', btn: '#140c05', onAcc: '#1a0f02', face: '#0d0803', radarBg: '#060402', radarOp: 0.85,
+      land: '#120b04', water: '#060402', county: '#2a1a08', stateC: '#b07425', coastC: '#ffb547', ring: '#ffb547', ringDash: '2 5', chip: 'rgba(10,6,2,.9)',
+      font: MONO, tfont: MONO, nfont: MONO, nw: 400, glow: '0 0 12px rgba(255,170,60,.65)', upper: true, r: 3, fx: true,
+      cloud: ['#ffd27f', '#a8691f'], sun: ['#ffe2ae', '#ff9a1a', '#ffb547'], moon: ['#ffe2ae', '#a8691f'], snow: '#ffe2ae', wind: '#ffb547', bolt: '#ffe2ae',
+      al: ['#ff5a2a', '#ff9a1a', '#ffd23a', '#ffb547'], sc: ['#ffe2ae', '#ffd27f', '#ffb547', '#ff8a2a', '#ff5a2a'], ok: '#ffd27f',
+      css: 'body{text-shadow:0 0 6px rgba(255,170,60,.35)}.pnl{box-shadow:inset 0 0 34px rgba(255,150,30,.07)}.btn,.tg{border-radius:2px;text-transform:uppercase;font-size:13px}#fPill{border-radius:2px}' }
   };
-  var ORDER = ['sleek', 'cyber', 'home', 'white', 'night'];
+  var ORDER = ['sleek', 'cyber', 'home', 'white', 'poconos', 'console', 'phosphor', 'night'];
   if (Q.theme && THEMES[Q.theme]) prefs.theme = Q.theme;
   if (Q.autonight === '0') prefs.autoNight = false;
   if (!THEMES[prefs.theme]) prefs.theme = 'sleek';
@@ -317,7 +351,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
       '#title{color:' + (P.tcol || P.ink) + ';left:' + (P.bar ? 26 : 18) + 'px}#bar{width:' + (P.bar ? 12 : 6) + 'px;border-radius:' + (P.bar ? 1 : 3) + 'px' + (P.bar ? ';background:' + P.bar : '') + '}' +
       (P.upper ? '.wN,.acT,.mhd,#cDay{text-transform:uppercase;letter-spacing:1px}' : '') +
       '#rBox{background:' + P.radarBg + '}.rf img{opacity:' + P.radarOp + '}.chip{background:' + P.chip + ';color:' + P.ink + '}#rCap span,#rZoom{color:' + P.sub + '}' +
-      '#pkAuto{border-color:' + P.line + ';background:' + P.btn + '}#pkAuto b{color:' + P.acc + '}.pk{color:' + P.acc + '}.pkName{color:' + P.ink + '}.pkDesc{color:' + P.sub + '}' +
+      '.tg{border-color:' + P.line + ';background:' + P.btn + ';color:' + P.ink + '}.tg b{color:' + P.acc + '}.pk{color:' + P.acc + '}.pkName{color:' + P.ink + '}.pkDesc{color:' + P.sub + '}' +
       (P.css || '');
   }
 
@@ -497,13 +531,15 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
 
   // ---------- analog dial ----------
   (function () {
+    // clean face: one marker per hour, numerals only at 12, 3, 6 and 9
     var s = '<circle cx="100" cy="100" r="97" class="face"/>';
-    for (var i = 0; i < 60; i++) {
-      var a = i * 6 * RAD, big = i % 5 === 0, r1 = big ? 82 : 88;
-      s += '<line x1="' + (100 + r1 * Math.sin(a)).toFixed(2) + '" y1="' + (100 - r1 * Math.cos(a)).toFixed(2) + '" x2="' + (100 + 93 * Math.sin(a)).toFixed(2) + '" y2="' + (100 - 93 * Math.cos(a)).toFixed(2) + '" class="tk' + (big ? ' big' : '') + '"/>';
+    for (var i = 0; i < 12; i++) {
+      if (i % 3 === 0) continue;
+      var a = i * 30 * RAD;
+      s += '<line x1="' + (100 + 80 * Math.sin(a)).toFixed(2) + '" y1="' + (100 - 80 * Math.cos(a)).toFixed(2) + '" x2="' + (100 + 89 * Math.sin(a)).toFixed(2) + '" y2="' + (100 - 89 * Math.cos(a)).toFixed(2) + '" class="tk"/>';
     }
-    for (var n = 1; n <= 12; n++) { var b = n * 30 * RAD; s += '<text x="' + (100 + 67 * Math.sin(b)).toFixed(1) + '" y="' + (100 - 67 * Math.cos(b) + 6).toFixed(1) + '" class="num">' + n + '</text>'; }
-    s += '<line id="hH" x1="100" y1="110" x2="100" y2="52" class="hand hh"/><line id="hM" x1="100" y1="112" x2="100" y2="24" class="hand mh"/><line id="hS" x1="100" y1="120" x2="100" y2="18" class="sh"/><circle cx="100" cy="100" r="5" class="hub"/>';
+    [[12, 0], [3, 90], [6, 180], [9, 270]].forEach(function (q) { var b = q[1] * RAD; s += '<text x="' + (100 + 76 * Math.sin(b)).toFixed(1) + '" y="' + (100 - 76 * Math.cos(b) + 8.5).toFixed(1) + '" class="num">' + q[0] + '</text>'; });
+    s += '<line id="hH" x1="100" y1="112" x2="100" y2="56" class="hand hh"/><line id="hM" x1="100" y1="114" x2="100" y2="28" class="hand mh"/><line id="hS" x1="100" y1="124" x2="100" y2="22" class="sh"/><circle cx="100" cy="100" r="6" class="hub"/>';
     $('cDial').innerHTML = '<svg viewBox="0 0 200 200" width="330" height="330">' + s + '</svg>';
   })();
 
@@ -529,8 +565,6 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     buildIcons();
     $('fx').style.display = P.fx ? 'block' : 'none';
     renderDeco();
-    var auto = key === 'night' && prefs.theme !== 'night';
-    $('bT').textContent = auto ? 'Night (auto)' : P.name;
     renderStatus(); renderAlerts(); renderWeather(); renderPicker(); radarRedraw();
   }
   function renderDeco() {
@@ -651,7 +685,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   // ---------- radar: built-in map + animated NEXRAD mosaic tiles (Iowa Environmental Mesonet) ----------
   // Sources, tried in order: 0 = frames from the GitHub relay job, 1 = IEM tiles over https, 2 = IEM tiles over http, 3 = NWS RIDGE loop GIF.
   var RW = 976, RH = 612, RZ = [8, 7], rzi = 0, LAGS = [30, 25, 20, 15, 10, 5, 0];
-  var rSrc = 0, rLoadedAt = 0, rTimer = null, rIdx = LAGS.length - 1, rBase = 0, rGen = 0;
+  var rSrc = 0, rLoadedAt = 0, rTimer = null, rIdx = 0, rBase = 0, rGen = 0, FR = [], rLegend = '', rPaused = false, rSrcName = '';
   var CITIES = [['Scranton', 41.408, -75.662], ['Wilkes-Barre', 41.246, -75.881], ['Allentown', 40.608, -75.490], ['Easton', 40.688, -75.221],
     ['Philadelphia', 39.952, -75.165], ['Trenton', 40.217, -74.743], ['New York', 40.713, -74.006], ['Newark', 40.736, -74.172], ['Reading', 40.336, -75.927],
     ['Harrisburg', 40.273, -76.887], ['Binghamton', 42.099, -75.918], ['Poughkeepsie', 41.700, -73.921], ['Williamsport', 41.241, -77.001],
@@ -697,7 +731,9 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     rLoadedAt = Date.now(); rSrc = 0; rGen++; loadSource();
   }
   function showMapLayers() { $('rGif').style.display = 'none'; $('rMap').style.display = 'block'; $('rOver').style.display = 'block'; $('rLeg').style.display = 'block'; }
-  // source 0: radar frames the GitHub relay job pre-stitched for this exact view (same website as this page, so old iPads can load them)
+  // source 0: frames the GitHub relay job pre-stitched for this exact view: the past hour of radar,
+  // then the HRRR model's forecast radar (rain, snow, ice) up to 18 hours ahead. Same website as this page,
+  // so old iPads can load them.
   function loadRelay() {
     var gen = rGen, v = rView();
     if (location.protocol !== 'https:') { rSrc++; return loadSource(); }
@@ -706,33 +742,37 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || done || gen !== rGen) return; done = true;
       var j = null; try { j = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) {}
-      logd('radar relay index: ' + (x.status || 'NO CONNECTION'));
+      logd('radar relay index: ' + (x.status || 'NO CONNECTION') + (j ? ' (made ' + ago(j.t) + ')' : ''));
       var vw = j && j.views && j.views['z' + v.z];
-      if (!vw || vw.vx !== v.vx || vw.vy !== v.vy || Date.now() - j.t > 90 * 60000) { logd('radar relay ' + (vw ? 'stale or different view' : 'missing')); rSrc++; return loadSource(); }
+      if (!vw || vw.vx !== v.vx || vw.vy !== v.vy || Date.now() - j.t > 3 * 3600000) { logd('radar relay ' + (vw ? 'too old or different view' : 'missing')); rSrc++; return loadSource(); }
+      var frames = vw.frames || j.lags.map(function (lag, i) { return { k: 'o', v: j.base - lag * 60000, f: 'z' + v.z + '_' + i + '.png' }; });
+      frames = frames.filter(function (f) { return f.k === 'o' || f.v > Date.now() - 15 * 60000; });   // drop forecast hours that have already happened
       showMapLayers();
       var box = $('rTiles'); box.innerHTML = '';
-      rBase = j.base; LAGS = j.lags;
-      var good = false, last = LAGS.length - 1;
-      LAGS.forEach(function (lag, fi) {
-        var fr = document.createElement('div'); fr.className = 'rf'; fr.id = 'rf' + fi; fr.style.display = fi === last ? 'block' : 'none';
+      FR = frames; rLegend = j.legend || ''; rBase = j.t;
+      var good = false, lastObs = obsEnd();
+      FR.forEach(function (f, fi) {
+        var fr = document.createElement('div'); fr.className = 'rf'; fr.id = 'rf' + fi; fr.style.display = fi === lastObs ? 'block' : 'none';
         var im = document.createElement('img'); im.style.left = '0px'; im.style.top = '0px'; im.style.width = RW + 'px'; im.style.height = RH + 'px';
-        if (fi === last) {
-          im.onload = function () { if (gen !== rGen || good) return; good = true; logd('radar relay frames OK'); radarOk('weather relay · ' + ago(j.t)); };
+        if (fi === lastObs) {
+          im.onload = function () { if (gen !== rGen || good) return; good = true; logd('radar relay frames OK, ' + FR.length + ' frames'); radarOk('weather relay · updated ' + ago(j.t)); };
           im.onerror = function () { if (gen !== rGen) return; logd('radar relay frame failed'); rSrc++; loadSource(); };
         }
-        im.src = 'data/radar/z' + v.z + '_' + fi + '.png?t=' + j.t;
+        im.src = 'data/radar/' + f.f + '?t=' + j.t;
         fr.appendChild(im); box.appendChild(fr);
       });
-      $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>Loading…</span>';
+      $('rCap').innerHTML = 'Radar<br><span>Loading…</span>';
     };
     try { x.send(); } catch (e) { rSrc++; loadSource(); }
   }
+  function obsEnd() { var k = 0; for (var i = 0; i < FR.length; i++) if (FR[i].k === 'o') k = i; return k; }
   function loadSource() {
     var gen = rGen;
     $('rMsg').style.display = 'none';
     if (rSrc === 0) return loadRelay();
     if (rSrc >= 3) return loadGif();
-    LAGS = [30, 25, 20, 15, 10, 5, 0];
+    LAGS = [30, 25, 20, 15, 10, 5, 0]; rLegend = '';
+    FR = LAGS.map(function (lag) { return { k: 'o', v: Math.floor(Date.now() / 300000) * 300000 - lag * 60000 }; });
     showMapLayers();
     var v = rView(), x0 = Math.floor(v.vx / 256), x1 = Math.floor((v.vx + RW - 1) / 256), y0 = Math.floor(v.vy / 256), y1 = Math.floor((v.vy + RH - 1) / 256);
     var box = $('rTiles'); box.innerHTML = '';
@@ -756,8 +796,9 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>Loading…</span>';
   }
   function radarOk(srcName) {
-    var v = rView();
-    $('rCap').innerHTML = 'NEXRAD radar · last 30 min<br><span>' + esc(srcName) + '</span>';
+    var v = rView(), fc = FR.filter(function (f) { return f.k === 'f'; });
+    rSrcName = srcName;
+    $('rCap').innerHTML = (fc.length ? 'Radar \u00b7 past hour + forecast to ' + whenStr(fc[fc.length - 1].v) : 'Radar \u00b7 past ' + Math.round((FR[FR.length - 1].v - FR[0].v) / 60000) + ' min') + '<br><span>' + esc(srcName) + '</span>';
     $('rZoom').textContent = (v.z === 8 ? 'Close view' : 'Wide view') + ' · tap map to zoom';
     animStart();
   }
@@ -778,20 +819,42 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
     g.appendChild(im);
   }
   function frameLabel(i) {
-    var dots = ''; for (var k = 0; k < LAGS.length; k++) dots += '<i style="background:' + (k === i ? (P.sec || P.acc) : P.faint) + '"></i>';
-    var lag = LAGS[i];
-    return (lag === 0 ? 'Latest ' : '') + hm(rBase - lag * 60000) + '<br>' + dots;
+    var f = FR[i]; if (!f) return '';
+    var lastObs = obsEnd(), bars = '', h;
+    for (var k = 0; k < FR.length; k++) {
+      if (k === lastObs + 1) bars += '<i class="gap"></i>';
+      var on = k === i, col = on ? (P.sec || P.acc) : FR[k].k === 'f' ? P.aq : P.sub;
+      bars += '<i style="background:' + col + ';opacity:' + (on ? 1 : FR[k].k === 'f' ? 0.45 : 0.3) + (on ? ';height:11px' : '') + '"></i>';
+    }
+    if (f.k === 'o') h = (i === lastObs ? 'Now · ' : 'Radar · ') + hm(f.v) + '<small>' + (i === lastObs ? 'latest radar' : Math.round((FR[lastObs].v - f.v) / 60000) + ' min earlier') + '</small>';
+    else { var hrs = (f.v - Date.now()) / 3600000; h = 'Forecast · ' + whenStr(f.v) + '<small>' + (hrs < 1 ? 'in ' + Math.max(0, Math.round(hrs * 60)) + ' min' : 'in ' + Math.round(hrs) + ' hours') + ' · HRRR model</small>'; }
+    return h + bars + (rPaused ? '<small style="margin:6px 0 0">Paused · tap to play</small>' : '');
+  }
+  function legendFor(i) {
+    var f = FR[i];
+    if (f && f.k === 'f') return rLegend ? 'Forecast<img src="' + esc(rLegend) + '" alt="">' : 'Forecast · rain / snow / ice colors';
+    return 'Light<b></b>Heavy';
+  }
+  function showFrame(i) {
+    var a = $('rf' + rIdx); if (a) a.style.display = 'none';
+    rIdx = i; var b = $('rf' + rIdx); if (b) b.style.display = 'block';
+    $('rTime').innerHTML = frameLabel(rIdx); $('rLeg').innerHTML = legendFor(rIdx);
+  }
+  // crawl: past hour, hold on "now", step through the forecast, hold on the last frame, repeat
+  function frameDelay(i) {
+    var last = FR.length - 1, lastObs = obsEnd();
+    if (i === last) return 2600;
+    if (i === lastObs) return 1800;
+    return FR[i].k === 'f' ? 900 : 500;
   }
   function animStart() {
-    animStop(); rIdx = LAGS.length - 1; $('rTime').innerHTML = frameLabel(rIdx);
-    rTimer = setTimeout(animStep, 1600);
+    animStop(); showFrame(obsEnd());
+    if (!rPaused) rTimer = setTimeout(animStep, frameDelay(rIdx));
   }
   function animStep() {
-    var a = $('rf' + rIdx); if (!a) return;
-    a.style.display = 'none'; rIdx = (rIdx + 1) % LAGS.length;
-    var b = $('rf' + rIdx); if (b) b.style.display = 'block';
-    $('rTime').innerHTML = frameLabel(rIdx);
-    rTimer = setTimeout(animStep, rIdx === LAGS.length - 1 ? 1800 : 520);
+    if (!$('rf' + rIdx)) return;
+    showFrame((rIdx + 1) % FR.length);
+    rTimer = setTimeout(animStep, frameDelay(rIdx));
   }
   function animStop() { if (rTimer) clearTimeout(rTimer); rTimer = null; }
   var rDrawn = '';
@@ -803,6 +866,12 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   }
   function radarLeave() { animStop(); }
   function radarRedraw() { rDrawn = ''; if (SCR[cur][0] === 's-radar') { drawBase(); drawOver(); rDrawn = themeKey + rzi; } }
+  $('rTime').onclick = function (e) {
+    e.stopPropagation(); if (!tapOk() || !FR.length) return;
+    rPaused = !rPaused;
+    $('rTime').innerHTML = frameLabel(rIdx);
+    if (rPaused) animStop(); else rTimer = setTimeout(animStep, 400);
+  };
   $('rBox').onclick = function () {
     if (!tapOk() || rSrc >= 3) return;
     rzi = 1 - rzi; drawBase(); drawOver(); rDrawn = themeKey + rzi; radarLoad();
@@ -845,8 +914,6 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   function renderFooter() {
     var m = D.meta || {};
     $('fLoc').textContent = Q.name || (m.city ? m.city + ', ' + m.state : 'Your location');
-    $('bU').innerHTML = prefs.unit === 'F' ? '&deg;F' : '&deg;C';
-    $('bP').textContent = prefs.auto ? 'Auto-play on' : 'Auto-play off';
   }
   function renderStatus() {
     var age = Date.now() - lastOk, txt, col, bars;
@@ -1022,8 +1089,11 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   }
   $('pop').onclick = function () { $('pop').style.display = 'none'; schedule(); nextPop(); };
 
-  // ---------- theme picker ----------
+  // ---------- settings panel: units, auto-play, automatic Nighttime, and the eight looks ----------
   function renderPicker() {
+    $('tgU').innerHTML = 'Units<b>' + (prefs.unit === 'F' ? '&deg;F' : '&deg;C') + '</b>';
+    $('tgA').innerHTML = 'Auto-play screens<b>' + (prefs.auto ? 'On' : 'Off') + '</b>';
+    $('tgN').innerHTML = 'Nighttime after dark<b>' + (prefs.autoNight ? 'On' : 'Off') + '</b>';
     var h = '';
     ORDER.forEach(function (k) {
       var T = THEMES[k];
@@ -1032,7 +1102,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
         '<span class="pkT" style="color:' + (T.tcol || T.ink) + ';font-family:' + T.tfont.replace(/"/g, '&quot;') + (T.upper ? ';text-transform:uppercase' : '') + '">Now</span>' +
         '<div class="pkP" style="background:' + T.pnl + ';border-color:' + T.line + '"><span class="pkN" style="color:' + T.ink + ';font-family:' + T.nfont.replace(/"/g, '&quot;') + ';font-weight:' + T.nw + ';text-shadow:' + T.glow + '">72&deg;</span>' +
         '<span class="pkL" style="color:' + T.acc + '">H 78 <span style="color:' + T.acc2 + '">L 61</span></span></div></div>' +
-        '<div class="pkName">' + T.name + (k === prefs.theme ? ' ✓' : '') + '</div><div class="pkDesc">' + T.desc + '</div></div>';
+        '<div class="pkName">' + T.name + (k === prefs.theme ? ' \u2713' : '') + '</div><div class="pkDesc">' + T.desc + '</div></div>';
     });
     $('pkCards').innerHTML = h;
     var cards = $('pkCards').getElementsByTagName('div');
@@ -1040,17 +1110,16 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
       prefs.theme = this.getAttribute('data-t'); save('prefs3', prefs);
       setTheme(prefs.theme, true);   // show the pick right away, even after dark
     };
-    $('pkAuto').innerHTML = 'Switch to Nighttime automatically from dusk to dawn<b>' + (prefs.autoNight ? 'On' : 'Off') + '</b>';
   }
-  $('pkAuto').onclick = function () { prefs.autoNight = !prefs.autoNight; save('prefs3', prefs); renderPicker(); };
-  $('bT').onclick = function () { renderPicker(); $('picker').style.display = 'block'; schedule(); };
+  $('tgU').onclick = function () { prefs.unit = prefs.unit === 'F' ? 'C' : 'F'; save('prefs3', prefs); renderPicker(); renderWeather(); radarRedraw(); };
+  $('tgA').onclick = function () { prefs.auto = !prefs.auto; save('prefs3', prefs); renderPicker(); };
+  $('tgN').onclick = function () { prefs.autoNight = !prefs.autoNight; save('prefs3', prefs); renderPicker(); };
+  $('bS').onclick = function () { renderPicker(); $('picker').style.display = 'block'; schedule(); };
   $('pkX').onclick = function () { $('picker').style.display = 'none'; setTheme(wantedTheme(Date.now())); schedule(); };
 
   // ---------- modal + buttons ----------
   function openModal(title, html) { $('mTtl').textContent = title; $('mBody').innerHTML = html; $('mBody').scrollTop = 0; $('modal').style.display = 'block'; schedule(); }
   $('mX').onclick = function () { $('modal').style.display = 'none'; schedule(); };
-  $('bU').onclick = function () { prefs.unit = prefs.unit === 'F' ? 'C' : 'F'; save('prefs3', prefs); renderFooter(); renderWeather(); };
-  $('bP').onclick = function () { prefs.auto = !prefs.auto; save('prefs3', prefs); renderFooter(); schedule(); };
 
   // ---------- sample data, only in previews where the live feed is blocked (or ?demo=1) ----------
   function startDemo() {
@@ -1087,7 +1156,7 @@ table.cells{width:100%;table-layout:fixed;border-collapse:collapse}.cells td{tex
   if (Q.demo !== '1') { tick(); setInterval(tick, 30000); }
 
   // ---------- self-update: when a newer version is pushed to GitHub, reload into it ----------
-  var WXS_VERSION = 6;
+  var WXS_VERSION = 7;
   function checkUpdate() {
     if (demo || inFrame || !/^https?:$/.test(location.protocol)) return;
     var x = new XMLHttpRequest();
