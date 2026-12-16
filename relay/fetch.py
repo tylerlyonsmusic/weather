@@ -130,6 +130,15 @@ def stitch(layer, z, vx, vy, scale=1, stable=False):
     return out, good
 
 
+def save_png(img, path):
+    """Palette PNG (much smaller, still with transparency) so the old iPad loads frames quickly."""
+    try:
+        img = img.quantize(colors=96, method=Image.Quantize.FASTOCTREE)
+    except Exception as e:  # noqa: BLE001 - fall back to a full-colour PNG
+        print("quantize skipped:", e)
+    img.save(path, optimize=True)
+
+
 def hrrr_init():
     """Latest HRRR run the IEM has processed (UTC ms), or None."""
     j = get("https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json")
@@ -173,7 +182,7 @@ def radar():
             img, good = stitch(layer, z, vx, vy)
             good_obs += good
             name = "z%d_%d.png" % (z, i)
-            img.save(os.path.join(DATA, "radar", name), optimize=True)
+            save_png(img, os.path.join(DATA, "radar", name))
             frames.append({"k": "o", "v": base - lag * 60000, "f": name})
         hstamp = stamp
         for i, (valid, fmin) in enumerate(fc):
@@ -186,7 +195,7 @@ def radar():
             if not good:
                 continue
             name = "z%d_f%d.png" % (z, i)
-            img.save(os.path.join(DATA, "radar", name), optimize=True)
+            save_png(img, os.path.join(DATA, "radar", name))
             frames.append({"k": "f", "v": valid, "f": name})
         print("radar z%d: %d observed tiles, %d forecast frames" % (z, good_obs, sum(1 for f in frames if f["k"] == "f")))
         if good_obs:
@@ -203,7 +212,7 @@ def radar():
 if __name__ == "__main__":
     import traceback
     os.makedirs(DATA, exist_ok=True)
-    status = {"t": int(time.time() * 1000)}
+    status = {"t": int(time.time() * 1000), "lat": LAT, "lon": LON}
     for name, fn in (("weather", weather), ("radar", radar)):
         try:
             fn()

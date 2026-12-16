@@ -1,0 +1,25 @@
+  refresh-%(i)02d:
+%(needs)s    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+    steps:
+%(wait)s      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Build site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          touch _site/.nojekyll
+          python relay/fetch.py _site 2>&1 | tee _site/data-log.txt || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: site-%(i)02d
+      - uses: actions/deploy-pages@v4
+        with:
+          artifact_name: site-%(i)02d
